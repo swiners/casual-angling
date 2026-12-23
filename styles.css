@@ -2,7 +2,7 @@
    mobile uses one bottom sheet (peek / half / full) with the detail sliding up over it. */
 :root {
   --bg: #eef1ec; --card: #ffffff; --line: #e3e7e1; --line-2: #cfd6cc;
-  --txt: #18201b; --dim: #56615a; --faint: #6f7a72;          /* both ≥4.5:1 on white */
+  --txt: #18201b; --dim: #56615a; --faint: #5f6a63;          /* both ≥4.5:1 on white and on #f6f8f5 */
   --green: #235f47; --green-2: #2d7659; --green-soft: #e7f0eb;
   --warn-bg: #f7f3ea; --warn-ink: #5c4d2c;
   --r: 16px; --shadow: 0 2px 8px rgba(20,30,25,.14);
@@ -32,6 +32,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px;
   border: 1px solid var(--line-2); border-radius: 12px; background: #f6f8f5; color: var(--dim); }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: var(--txt); }
+.search input::placeholder { color: var(--dim); opacity: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .search:focus-within { border-color: var(--green-2); box-shadow: 0 0 0 3px var(--green-soft); }
 kbd { display: none; font: 11px var(--mono); color: var(--faint); }
 .topbar .add-top { display: none; }
@@ -62,7 +64,7 @@ kbd { display: none; font: 11px var(--mono); color: var(--faint); }
   box-shadow: 0 -4px 24px rgba(20,30,25,.12); padding-bottom: var(--safe-b); overflow: hidden;
   transition: height .28s cubic-bezier(.2,.8,.2,1); }
 .sheet.dragging { transition: none; }
-.grab { flex: none; height: 22px; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.grab { flex: none; height: 28px; display: grid; place-items: center; cursor: grab; touch-action: none; }
 .grab span { width: 40px; height: 5px; border-radius: 99px; background: var(--line-2); }
 .collapse { display: none; }
 
@@ -136,7 +138,7 @@ kbd { display: none; font: 11px var(--mono); color: var(--faint); }
 .drive-labels { top: 69px; }
 .drive-labels > span { font: 500 11px/1 var(--mono); color: var(--dim); white-space: nowrap; }
 .drive-labels > span.on { color: var(--green); font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .drive *, .sheet, .detail { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .drive *, .sheet, .detail, details.fold summary svg { transition: none !important; } }
 
 /* ---------- Map chrome ---------- */
 .maptype-wrap { position: absolute; z-index: 12; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -220,6 +222,7 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
 .ring-lbl { font: 700 12px var(--sans); color: #fff; background: rgba(35,95,71,.92); padding: 3px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
 .leaflet-div-icon { background: none; border: 0; }
 .leaflet-control-attribution { font-size: 10px; }
+@media (max-width: 820px) { .leaflet-bottom { bottom: calc(var(--sheet-h) + var(--safe-b)); } }
 
 /* ================= Desktop ================= */
 @media (min-width: 821px) {
@@ -264,10 +267,12 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
 }
 
 /* ---------- Trips ---------- */
-.trip-row { min-height: 56px; }
+.trip-row { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+.trip-row .nm { display: grid; white-space: normal; }
+.trip-row .nm b, .trip-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trip-n { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
 .trip-row .nm b { font-weight: 600; }
-.trip-sub { color: var(--dim); font-size: 14px; }
+.trip-sub { color: var(--dim); font-size: 13px; }
 .trip-best { font-size: 16px; font-weight: 500; line-height: 1.45; }
 .trip-facts { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); margin: 0; font-size: 14px; }
 .trip-facts dt, .trip-facts dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -275,7 +280,23 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
 .trip-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .trip-steps li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 1.45; }
 .trip-steps b { font-weight: 600; }
-.trip-steps .link-btn { display: inline; padding: 0; min-height: 0; font-size: 14px; text-align: left; }
+.step-link { display: flex; align-items: center; gap: 2px; min-height: 40px; margin-top: 2px; padding: 0; border: 0; background: none;
+  color: var(--green-2); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.step-link:hover { text-decoration: underline; }
+.back-btn { display: flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 40px; margin: 8px 0 -8px 12px; padding: 0 10px 0 6px;
+  border: 0; border-radius: 10px; background: none; color: var(--green-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.back-btn:hover { background: var(--green-soft); }
+.detail h2:focus { outline: none; }
+.detail h2:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; border-radius: 4px; }
+details.fold { border-top: 1px solid var(--line); margin-top: -8px; }
+details.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; color: var(--dim); }
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary h3 { margin: 0; }
+details.fold summary .n { font-weight: 500; letter-spacing: 0; margin-left: 4px; color: var(--faint); }
+details.fold summary svg { transition: transform .2s ease-out; }
+details.fold[open] summary svg { transform: rotate(180deg); }
+details.fold summary:hover h3 { color: var(--txt); }
+.fold-body { padding-bottom: 4px; }
 .trip-common { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .trip-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .vids { list-style: none; margin: 0 0 8px; padding: 0; }

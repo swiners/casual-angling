@@ -58,8 +58,8 @@
 
     <div class="tools" id="tools">
       <div class="chips" role="group" aria-label="Filters">
-        <button type="button" class="chip" data-filter="want" aria-pressed="false">★ Want to go</button>
-        <button type="button" class="chip" data-filter="fished" aria-pressed="false">✓ Fished</button>
+        <button type="button" class="chip" data-filter="want" aria-pressed="false"><span aria-hidden="true">★ </span>Want to go</button>
+        <button type="button" class="chip" data-filter="fished" aria-pressed="false"><span aria-hidden="true">✓ </span>Fished</button>
         <button type="button" class="chip" id="ringsToggle" aria-pressed="false">Show range</button>
       </div>
       <div class="list-head">
@@ -106,7 +106,7 @@
     <button type="button" class="link-btn" id="cancelAdd">Cancel</button>
   </div>
 
-  <section class="detail" id="detail" hidden aria-live="polite"></section>
+  <section class="detail" id="detail" hidden aria-label="Details"></section>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </main>
 

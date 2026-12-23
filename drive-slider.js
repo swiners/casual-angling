@@ -25,9 +25,9 @@ function initDriveSlider({ el, getTimes, value = null, onInput = () => {}, onCha
   let times = [], cur = value == null ? ANY : snap(value), committed = cur, dragging = false, dTimer;
   const countAt = v => (v >= ANY ? times.length : times.filter(t => t.min <= v).length);
 
-  // Static ticks (every step) and labels (every 30 min, plus Any).
+  // Static ticks (every step) and labels (every 30 min up to 2h, then hourly, plus Any) so a long range still fits a phone.
   const tickEls = stops.map(v => { const i = document.createElement('i'); i.style.setProperty('--x', frac(v)); ticks.append(i); return i; });
-  const labelEls = stops.filter(v => v === ANY || v % 30 === 0).map(v => {
+  const labelEls = stops.filter(v => v === ANY || (v <= 120 ? v % 30 === 0 : v % 60 === 0 && v < max)).map(v => {
     const s = document.createElement('span'); s.textContent = tickLbl(v); s.dataset.v = v;
     s.style.setProperty('--x', frac(v)); labels.append(s); return s;
   });
