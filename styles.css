@@ -211,6 +211,8 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
   color: #fff; font-size: 11px; line-height: 1; font-weight: 700; }
 .pin::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; }   /* 44px hit area */
 .pin:hover, .pin.active { transform: scale(1.25); z-index: 5; }
+.pin.far { opacity: .35; }
+.pin.far:hover { opacity: 1; }
 .pin.want::after { content: "★"; }
 .pin.fished { background: #fff; border-color: var(--c); color: var(--c); }
 .pin.fished::after { content: "✓"; }
@@ -286,8 +288,7 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
 .back-btn { display: flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 40px; margin: 8px 0 -8px 12px; padding: 0 10px 0 6px;
   border: 0; border-radius: 10px; background: none; color: var(--green-2); font-size: 14px; font-weight: 600; cursor: pointer; }
 .back-btn:hover { background: var(--green-soft); }
-.detail h2:focus { outline: none; }
-.detail h2:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; border-radius: 4px; }
+.detail h2:focus, .detail h2:focus-visible { outline: none; }
 details.fold { border-top: 1px solid var(--line); margin-top: -8px; }
 details.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; color: var(--dim); }
 details.fold summary::-webkit-details-marker { display: none; }

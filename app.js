@@ -347,11 +347,16 @@
 
   // ---------- Render ----------
   function renderPins() {
+    const t = state.trip && (window.TRIPS || []).find(x => x.id === state.trip);
+    const tripSpots = new Set(t ? [t.camp, ...t.nights.map(n => n[2])] : []);
     for (const s of spots) {
       const p = pins.get(s.id); if (!p) continue;
       const m = state.marks[s.id] || {};
-      p.node.className = ['pin', m.want && !m.fished && 'want', m.fished && 'fished', state.active === s.id && 'active'].filter(Boolean).join(' ');
-      p.node.parentElement && (p.node.parentElement.style.display = matches(s) && inBudget(s) ? '' : 'none');
+      // Past the drive limit a pin fades instead of vanishing, so you can still see what's further out.
+      // The open trip's spots and the selected pin always stay full strength.
+      const far = !inBudget(s) && state.active !== s.id && !tripSpots.has(s.id);
+      p.node.className = ['pin', m.want && !m.fished && 'want', m.fished && 'fished', state.active === s.id && 'active', far && 'far'].filter(Boolean).join(' ');
+      p.node.parentElement && (p.node.parentElement.style.display = matches(s) || tripSpots.has(s.id) ? '' : 'none');
     }
   }
   function renderList() {
