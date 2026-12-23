@@ -262,3 +262,26 @@ body.detail-open .toasts { bottom: calc(78% + 12px); }
   body.detail-open .toasts { bottom: 24px; }
   .pin { width: 18px; height: 18px; font-size: 9px; border-width: 2.5px; }
 }
+
+/* ---------- Trips ---------- */
+.trip-row { min-height: 56px; }
+.trip-n { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
+.trip-row .nm b { font-weight: 600; }
+.trip-sub { color: var(--dim); font-size: 14px; }
+.trip-best { font-size: 16px; font-weight: 500; line-height: 1.45; }
+.trip-facts { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); margin: 0; font-size: 14px; }
+.trip-facts dt, .trip-facts dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+.trip-facts dt { color: var(--dim); padding-right: 12px; }
+.trip-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.trip-steps li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 1.45; }
+.trip-steps b { font-weight: 600; }
+.trip-steps .link-btn { display: inline; padding: 0; min-height: 0; font-size: 14px; text-align: left; }
+.trip-common { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
+.trip-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.vids { list-style: none; margin: 0 0 8px; padding: 0; }
+.vids li + li { border-top: 1px solid var(--line); }
+.vids a { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; padding: 10px 0; color: var(--txt); text-decoration: none; }
+.vids svg { grid-row: span 2; color: #c4302b; margin-top: 1px; }
+.vids a:hover .vt { text-decoration: underline; }
+.vt { font-size: 14px; font-weight: 500; line-height: 1.35; }
+.vn { font-size: 13px; color: var(--dim); }

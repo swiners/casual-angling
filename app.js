@@ -106,7 +106,7 @@
       const g = gridDrive(c.lat, c.lng);
       return { ...c, custom: true, water: w, drive: c.drive ?? g ?? estimateDrive(c.lat, c.lng), driveEstimated: c.drive == null && g == null, src: 'mine' };
     });
-    spots = [...WATERS.flatMap(w => w.spots.map(s => ({ ...s, drive: G?.spots?.[s.id] ?? s.drive, water: waters.find(x => x.id === w.id) }))), ...mine];
+    spots = [...WATERS.flatMap(w => w.spots.map(s => ({ ...s, drive: (s.driveFixed ? s.drive : G?.spots?.[s.id]) ?? s.drive, water: waters.find(x => x.id === w.id) }))), ...mine];
   }
 
   // ---------- Layout helpers ----------
@@ -114,7 +114,7 @@
   const sheetPx = () => ($('sheet').getBoundingClientRect().height || 0);
   const fitPad = () => (isMobile()
     ? { left: 28, top: 72, right: 28, bottom: Math.round(sheetPx()) + 24 }
-    : { left: 392, top: 60, right: 60, bottom: 60 });
+    : { left: 392, top: 60, right: document.body.classList.contains('detail-open') ? Math.round($('detail').getBoundingClientRect().width) + 40 : 60, bottom: 60 });
   // How far to nudge the map down so a selected pin sits in the visible area above the mobile detail sheet.
   const detailOffset = () => (isMobile() ? Math.round(($('detail').getBoundingClientRect().height || innerHeight * .6) / 2) : 0);
 
@@ -370,6 +370,24 @@
       b.onclick = () => select(s.id, true);
       return b;
     };
+    // Planned trips sit above the waters: each opens its own plan in the detail panel.
+    const trips = (window.TRIPS || []).filter(t => state.mode === 'groups' && !state.filters.want && !state.filters.fished &&
+      (!state.q || `${t.title} ${t.sub} ${t.best}`.toLowerCase().includes(state.q)));
+    if (trips.length) {
+      const h = document.createElement('div');
+      h.className = 'group';
+      h.innerHTML = '<b>Trips</b><small>Two nights, free camps</small>';
+      list.appendChild(h);
+      trips.forEach(t => {
+        const w = WATERS.find(x => x.id === t.water) || {};
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `row trip-row${state.trip === t.id ? ' active' : ''}`;
+        b.innerHTML = `<span class="trip-n" style="background:${col(w.colour)}">${t.n}</span><span class="nm"><b>${esc(t.title)}</b> <span class="trip-sub">${esc(t.sub)}</span></span><span class="t">${fmt(t.you[0])}</span>`;
+        b.onclick = () => openTrip(t.id);
+        list.appendChild(b);
+      });
+    }
     if (state.mode === 'all') {
       shown.slice().sort((a, b) => a.drive - b.drive).forEach(s => list.appendChild(row(s)));
     } else {
@@ -434,7 +452,7 @@
     const s = spots.find(x => x.id === id);
     if (!s) return;
     if (state.adding) stopAdding();
-    state.active = id; state.editingId = null;
+    state.active = id; state.trip = null; state.editingId = null;
     const m = state.marks[id] || {};
     const dir = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving`;
     const d = $('detail');
@@ -462,6 +480,8 @@
           <label class="field" style="margin-top:10px"><span>Last fished</span><input type="date" id="lastBox" value="${esc(m.last || '')}" max="${today()}"></label>
         </div>
         ${s.water.blurb ? `<div><h3>About the water</h3><p style="color:var(--dim)">${esc(s.water.blurb)}</p></div>` : ''}
+        ${tripsFor(s.id).length ? `<div><h3>Part of a trip</h3><div class="trip-links">${tripsFor(s.id).map(t => `<button type="button" class="btn small" data-act="trip:${esc(t.id)}">Trip ${t.n}: ${esc(t.title)}</button>`).join('')}</div></div>` : ''}
+        ${videoBlock(s.water.videos)}
         <div class="verify"><b>Check before you go</b>Confirm public access on <a href="https://mapshare.vic.gov.au/mapsharevic/" target="_blank" rel="noopener">MapShareVic</a> and the current rules on the <a href="https://vfa.vic.gov.au" target="_blank" rel="noopener">VFA site</a>. Pin locations and drive times are approximate.</div>
         ${s.custom ? '<div class="edit-row"><button type="button" class="btn small" data-act="edit">Edit spot</button><button type="button" class="btn small danger" data-act="delete">Delete</button></div>' : ''}
         ${sourceBlock(s)}
@@ -479,6 +499,7 @@
       if (!act) return;
       const mk = state.marks[id] ||= blankMark();
       if (act === 'close') return closeDetail();
+      if (act.startsWith('trip:')) return openTrip(act.slice(5));
       if (act === 'want') mk.want = !mk.want;
       if (act === 'fished') { mk.fished = !mk.fished; if (mk.fished && !mk.last) mk.last = today(); }
       if (act === 'edit') return openForm(s);
@@ -493,9 +514,72 @@
     $('lastBox').onchange = e => { const v = e.target.value; (state.marks[id] ||= blankMark()).last = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; persist(); select(id, false); };
     renderPins(); renderList();
   }
+  // ---------- Trips ----------
+  // A trip is a plan over spots that already exist: camp, plus one spot per session. Data in trips.js.
+  const tripsFor = id => (window.TRIPS || []).filter(t => t.camp === id || t.nights.some(n => n[2] === id));
+  const PLAY = '<svg viewBox="0 0 28 20" width="24" height="18" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11.5 6.5v7l6-3.5z" fill="currentColor"/></svg>';
+  function videoBlock(videos) {
+    const vs = (videos || []).filter(v => safeUrl(v.url));
+    if (!vs.length) return '';
+    return `<div><h3>Videos</h3><ul class="vids">${vs.map(v => `<li><a href="${esc(v.url)}" target="_blank" rel="noopener">${PLAY}<span class="vt">${esc(v.title)}</span>${v.note ? `<span class="vn">${esc(v.note)}</span>` : ''}</a></li>`).join('')}</ul><div class="fine">Picked from YouTube titles and descriptions; most are 1 to 10 years old.</div></div>`;
+  }
+  function openTrip(id, fit = true) {
+    const t = (window.TRIPS || []).find(x => x.id === id);
+    if (!t) return;
+    if (state.adding) stopAdding();
+    const w = WATERS.find(x => x.id === t.water) || {};
+    const spotOf = sid => spots.find(x => x.id === sid);
+    const camp = spotOf(t.camp);
+    state.active = t.camp; state.trip = id; state.editingId = null;
+    const links = [...new Set([...(window.TRIP_LINKS || []), ...(w.sources || [])])].map(safeUrl).filter(Boolean);
+    const d = $('detail');
+    d.innerHTML = `
+      <div class="detail-top">
+        <div class="titles">
+          <div class="kicker"><span class="dot" style="background:${col(w.colour)}"></span>Trip ${t.n} · two nights${t.pick ? ' · my pick' : ''}</div>
+          <h2>${esc(t.title)}</h2>
+          <div class="sub">${esc(t.sub)}</div>
+        </div>
+        <button type="button" class="icon-btn" data-act="close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="detail-body">
+        <p class="trip-best">${esc(t.best)}</p>
+        <dl class="trip-facts">
+          <dt>You, from ${esc(HOME.name)}</dt><dd>${fmt(t.you[0])} to ${fmt(t.you[1])}</dd>
+          <dt>Mate, on to Thredbo</dt><dd>about ${fmt(t.mate)}</dd>
+          ${t.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
+        </dl>
+        <div>
+          <h3>Two nights</h3>
+          <ol class="trip-steps">${t.nights.map(([when, what, sid]) => { const sp = spotOf(sid); return `<li><b>${esc(when)}</b><span>${esc(what)}${sp ? ` <button type="button" class="link-btn" data-spot="${esc(sid)}">${esc(sp.name)} ›</button>` : ''}</span></li>`; }).join('')}</ol>
+        </div>
+        <div class="verify"><b>Watch out</b>${esc(t.watch)}</div>
+        ${videoBlock(w.videos)}
+        <div><h3>Before you go</h3><ul class="trip-common">${(window.TRIP_COMMON || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        ${links.length ? `<div class="fine">Source: ${esc(SOURCES.trips || '')}<div class="src-links">${links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))} ↗</a>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="detail-foot">
+        ${camp ? `<button type="button" class="btn wide" data-spot="${esc(camp.id)}">The camp</button>
+        <a class="btn primary wide" href="https://www.google.com/maps/dir/?api=1&destination=${camp.lat},${camp.lng}&travelmode=driving" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>
+          Directions to camp
+        </a>` : ''}
+      </div>`;
+    openDetail();
+    d.onclick = e => {
+      const sid = e.target.closest('[data-spot]')?.dataset.spot;
+      if (sid) { state.trip = null; return select(sid, true); }
+      if (e.target.closest('[data-act]')?.dataset.act === 'close') closeDetail();
+    };
+    const pts = [t.camp, ...t.nights.map(n => n[2])].map(spotOf).filter(Boolean).map(s => [s.lat, s.lng]);
+    if (fit && engine && pts.length) requestAnimationFrame(() => engine.fit(pts));
+    renderPins(); renderList();
+  }
   function closeDetail() {
     $('detail').hidden = true; document.body.classList.remove('detail-open');
-    state.active = null; state.editingId = null; renderPins(); renderList();
+    state.active = null; state.trip = null; state.editingId = null; renderPins(); renderList();
   }
   // Delete with Undo instead of a confirm() dialog.
   function deleteSpot(s) {

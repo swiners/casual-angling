@@ -19,7 +19,7 @@ OFFROAD_KMH = 30                           # the last bit from road to point is 
 BATCH = 99                                 # + 1 source = 100 coords per request
 URL = "https://router.project-osrm.org/table/v1/driving/{coords}?sources=0&annotations=duration"
 UA = "casual-angling-grid/1.0 (personal project; one-off build)"
-SPOT_FILES = ["spots.js", "spots-research.js"]   # load order matters: research file appends to WATERS
+SPOT_FILES = ["spots.js", "spots-research.js", "trips.js"]   # load order matters: later files append to WATERS
 
 
 def table(points):
